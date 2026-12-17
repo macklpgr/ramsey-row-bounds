@@ -1,0 +1,6 @@
+Rank-one profiles, including subprobabilities 32955
+offset 0.166 fails with d = 221/1000 and slack -6171676719/7744000000000000
+drop the second line fails with d = 11/25 and slack -11979/25000000
+allow negative row means fails with d = 33/50 and slack -86999/400000000
+Mass 2 fails even for constant kernels
+Atom + auxiliaries + mass loss 130001/10000000000

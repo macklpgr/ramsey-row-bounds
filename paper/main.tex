@@ -1,0 +1,724 @@
+\documentclass[11pt,a4paper]{article}
+\ifdefined\pdftrailerid\pdftrailerid{}\fi
+\usepackage[margin=30mm,top=27mm,bottom=28mm,headheight=15pt,headsep=6mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[sc]{mathpazo}
+\usepackage[scaled=.89]{helvet}
+\usepackage{amsmath,amssymb,amsthm,microtype,booktabs,fancyhdr,xcolor}
+\usepackage[unicode=true,colorlinks=true,bookmarksopen=true]{hyperref}
+\definecolor{ink}{HTML}{101010}
+\definecolor{charcoal}{HTML}{242424}
+\definecolor{slate}{HTML}{494949}
+\hypersetup{pdftitle={A diagonal Ramsey bound below 3.105 to the power k},
+ pdfauthor={Mack Grenfell},pdfsubject={Combinatorics, Ramsey theory},
+ linkcolor=charcoal,citecolor=charcoal,urlcolor=charcoal}
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0pt}
+\fancyhead[L]{\color{slate}\small\itshape A diagonal Ramsey bound below $3.105^k$}
+\fancyhead[R]{\color{slate}\small\thepage}
+\fancypagestyle{first}{\fancyhf{}\fancyfoot[C]{\small\thepage}}
+\newtheoremstyle{paper}{8pt}{8pt}{\itshape}{}{\color{charcoal}\bfseries}{.}{.5em}{}
+\theoremstyle{paper}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\pos}[1]{\left(#1\right)_+}
+\newcommand{\abs}[1]{\lvert #1\rvert}
+\newcommand{\floor}[1]{\lfloor #1\rfloor}
+\newcommand{\repo}{https://github.com/macklpgr/ramsey-row-bounds}
+\newcommand{\src}[1]{\href{\repo/blob/v1/lean/#1.lean}{\texttt{#1}}}
+\setlength{\parindent}{1.25em}
+\setlength{\emergencystretch}{1.5em}
+\widowpenalty=8000\clubpenalty=8000\raggedbottom
+\setlength{\abovedisplayskip}{8pt plus 2pt minus 3pt}
+\setlength{\belowdisplayskip}{8pt plus 2pt minus 3pt}
+\linespread{1.055}
+\begin{document}
+\color{ink}\thispagestyle{first}
+\begingroup\setlength{\parindent}{0pt}
+{\fontsize{23}{27}\selectfont\bfseries A diagonal Ramsey bound below 3.105\textsuperscript{\textit{k}}\par}
+\vspace{8pt}
+{\large Mack Grenfell\hfill{\normalsize 17 December 2026}\par}
+\endgroup\vspace{11pt}
+
+\noindent\textbf{Abstract.}
+We prove that $R(k,k)\le\lfloor 3.1049885226^k\rfloor$ for all sufficiently large $k$.
+We extend Tanaka's simultaneous neighbourhood argument by retaining the
+difference between the two row second moments at each pivot. A sharp
+inequality for positive semidefinite kernels controls the cost of this
+difference. Two choices of tilt, each used in both colour orders, realise
+a piecewise linear upper bound on that cost. The resulting finite certificate
+and its implication for every two-colouring are verified in Lean~4.
+
+\section{The bound}
+
+Write $R(k,m)$ for the least $n$ such that every red--blue colouring of
+$K_n$ has a red $K_k$ or a blue $K_m$. All logarithms are natural.
+Put
+\[
+ U=0.56650500947,\qquad \beta=\exp(2U)=\exp(1.13301001894).
+\]
+\begin{theorem}\label{main}
+There is an absolute constant $C$ such that for all positive integers $k,m$,
+\begin{equation}\label{unequal}
+ R(k,m)\le 1+\floor{\exp\{U(k+m)+C\}}.
+\end{equation}
+For every $b>\beta$ and all sufficiently large $k$ we have
+$R(k,k)\le\floor{b^k}$. In particular,
+\[
+ \limsup_{k\to\infty}R(k,k)^{1/k}\le\beta<3.1049885226.
+\]
+\end{theorem}
+
+Campos, Griffiths, Morris and Sahasrabudhe \cite{cgms} first reduced
+the exponential base below four. Recent estimates include the weighted
+induction of Zhao, Booth-Clibborn and Schwahn \cite{zbs} and the bound
+$3.4451^k$ of Chen, Fan and Wang \cite{cfw}. Our starting point is
+Tanaka's bound $\floor{3.115^k}$ \cite{tanaka,lean}. We use his two
+sets of common neighbours, his concentration estimates and his
+simultaneous induction. The proof below explains the changes to this
+argument. The accompanying Lean development includes the starting
+estimates and checks the entire implication from the definition of a
+two-colouring. We give no numerical threshold for $k$.
+
+The main change concerns when to average. At one pivot either colour
+can have the larger second moment. If one sums over the pivots first,
+the two imbalances can cancel. We apply four inequalities to the same
+pivot and keep the strongest one before summing. One pair of tests allows a positive
+error. Its role is to control the rows on
+which the imbalance is large.
+
+\section{A sharp inequality for rows}\label{rows}
+
+Let $X,Y$ be real symmetric positive semidefinite matrices on a finite
+index set. Give the indices weights $\mu_i\ge0$ with
+$\sum_i\mu_i\le1$. We use $\E$ for summation against these weights,
+with product weights for a double sum. In particular, $\E 1$ can be less
+than one. Write
+\[
+ h_i=\E_j X_{ij},\quad g_i=\E_jY_{ij},\quad H_x=\E h,\quad H_y=\E g,
+ \quad S=H_x+H_y,\quad F=\E_{ij}X_{ij}Y_{ij}.
+\]
+Assume $h_i,g_i\ge0$ and put $d_i=|h_i-g_i|$. For $w>0$ define
+\begin{equation}\label{penalty}
+ V_w(d)=\frac{d^2-(d-2w)_+^2}{4w}
+ =\begin{cases}d^2/(4w)&0\le d\le2w,\\ d-w&d\ge2w.\end{cases}
+\end{equation}
+\begin{theorem}\label{sharp}
+With these hypotheses,
+\begin{equation}\label{row}
+ F+2w\E V_w(d)\ \ge\ wS-w^2.
+\end{equation}
+Among all functions $V$ of $d$ with $V(0)=0$ for which \eqref{row}
+holds universally in place of $V_w$, this is the pointwise least.
+Necessity already holds for nonnegative rank-one matrices on two points
+of total mass one.
+\end{theorem}
+\begin{proof}
+Realise $X,Y$ as Gram matrices of vectors $a_i,b_i$ respectively.
+Expand the squared norm of
+$\E_i(a_i\otimes b_i)-t(\E a)\otimes(\E b)$. This gives
+\begin{equation}\label{centred}
+ F\ge 2t\E(hg)-t^2 H_x H_y \qquad(t\in\R).
+\end{equation}
+Put $r=\max(S,2w)$. On any row write $u=h+g$. Since $u\ge d$ and
+$V_w(d)$ is nonincreasing in $w$,
+\[
+ 2r V_w(d)\ge 2r V_{r/2}(d)=d^2-(d-r)_+^2
+ \ge d^2-(u-S)^2 .
+\]
+Subtract from $u^2$ and average. The inequality $\E1\le1$ gives
+$4\E(hg)\ge S^2-2r\E V_w(d)$. Take $t=2w/r$ in \eqref{centred} and
+use $4H_x H_y\le S^2$ to obtain
+\[
+ F+2w\E V_w(d)\ge\frac{w}{r}\left(1-\frac{w}{r}\right)S^2
+ =wS-w^2+\tfrac14(2w-S)_+^2 .
+\]
+
+For the converse fix $x,y\ge0$ and prescribe the pairs $(h_i,g_i)$
+to be $(w,w)$ and $(x,y)$ with masses $1-p,p$, where $0<p<1$.
+The matrices $X_{ij}=h_i h_j/H_x$ and $Y_{ij}=g_i g_j/H_y$ have
+exactly these row means. Here
+\[
+ F=\frac{((1-p)w^2+pxy)^2}{((1-p)w+px)((1-p)w+py)}.
+\]
+The slack $F+2wpV(|x-y|)-wS+w^2$ vanishes at $p=0$. Its right
+derivative must be nonnegative, so
+\[
+ 2\{xy-w(x+y)+w^2+wV(|x-y|)\}\ge0 .
+\]
+Choose $x-y=d$ and $x+y=\max(d,2w)$. Substituting gives exactly
+$V(d)\ge V_w(d)$ in the two ranges of \eqref{penalty}. This differentiates
+only in the mass $p$ and uses no regularity of $V$.
+\end{proof}
+
+The cost we can realise with two tests has a simpler form.
+\begin{corollary}\label{chord}
+For $0\le\alpha<1$ and $b\ge0$, the substitution
+$W(d)=\max(\alpha d,d-b)$ in \eqref{row} is valid universally if and only if
+\[
+ b\le\begin{cases}4w\alpha(1-\alpha)&0\le\alpha\le 1/2,\\
+ w&1/2\le\alpha<1.\end{cases}
+\]
+\end{corollary}
+\begin{proof}
+By Theorem~\ref{sharp} the question is when $W\ge V_w$.
+For $\alpha<1/2$ the first line covers the quadratic piece up to
+$d=4w\alpha$ and falls below it immediately afterwards. On the remaining
+range $d-V_w(d)$ increases to $w$ and then stays constant. Its value at
+the crossing gives the first formula. For $\alpha\ge1/2$ the first
+line covers the whole quadratic piece and the tail forces $b\le w$.
+\end{proof}
+
+\section{The four tests}\label{four}
+
+We first isolate the contradiction used at the end of the graph
+argument. Let $x=(x_{ij})$ and $y=(y_{ij})$ be two real symmetric
+positive semidefinite matrices on the same set of pivots, with
+$1-10^{-10}\le \E1\le 1$. Apply Section~\ref{rows} to the entrywise
+squares $X=x^{\circ 2}$ and $Y=y^{\circ 2}$, which are positive
+semidefinite by the Schur product theorem. Use the constants
+\[
+ \begin{aligned}
+ A&=0.50458472169,&B&=0.56395141601,\\
+ v&=0.01106744678,&D&=0.003087155 .
+ \end{aligned}
+\]
+For scalar entries let $s=x+y$ and define
+\[
+ Q(x,y)=As+xy\{B(1+vs)^{16}+D+0.0072\}.
+\]
+Its coefficients are nonnegative. The coefficient of $x^2y^2$ is
+$240Bv^2\ge9/550$. Applying the Schur product theorem to every remaining
+monomial gives $\E_{ij}Q(x_{ij},y_{ij})\ge(9/550)F$.
+
+Take $w=0.22$ and $\alpha=1/4$ in Corollary~\ref{chord}, so the
+largest admissible offset is $0.165$. Multiplying \eqref{row} by
+$9/550$ gives, with $q_i=\E_j Q(x_{ij},y_{ij})-0.0036(h_i+g_i)$,
+\begin{equation}\label{lower}
+ \E_i\{q_i+0.0072\max(d_i/4,d_i-0.165)\}\ge-0.000792 .
+\end{equation}
+\begin{lemma}\label{fourtests}
+The following inequalities cannot hold at every pivot for both signs.
+\begin{align*}
+ q_i\pm0.0018(h_i-g_i)&<-0.000793,\\
+ q_i\pm0.0072(h_i-g_i)&<\phantom{-}0.000395.
+\end{align*}
+\end{lemma}
+\begin{proof}
+At a fixed $i$ take the larger left side in each pair. Subtract
+$0.0072\cdot0.165=0.001188$ from the second inequality. Both right
+sides are now $-0.000793$. Taking the maximum and summing gives an
+upper bound of $-0.000793\,\E1<-0.000792$, contrary to \eqref{lower}.
+\end{proof}
+
+The second pair improves the first precisely when $d_i>0.22$.
+This is why it is useful even though its own upper bound is positive.
+The rest of the proof constructs these four tests from any putative
+counterexample to one of the final degree estimates.
+
+\section{From neighbourhoods to row tests}\label{graph}
+
+Call a vertex set $(k,m)$-free if it contains neither a red $K_k$ nor a
+blue $K_m$. A line $(a,c)$ at constant $C$ in a fixed host asserts that
+every nonempty $(k,m)$-free set $T$ satisfies
+$\log |T|\le ak+cm+C$ for all $k,m$. We always include the reverse
+line. We say a pair is supported if it dominates a convex combination
+of available lines coordinatewise. Such a pair is itself a line.
+
+Fix $p,q\ge0.16$ with $p+q=0.9999999$, supported pairs $(a,c),(b,d)$
+and positive numbers $\tau,\sigma$. Set
+\[
+ u=\tau a,\quad z=\sigma b,\quad \eta=10^{-6},\quad
+ J=\tau+\eta,\quad K=\sigma+\eta,\qquad J,K\le5.63 .
+\]
+Here $(b,d)$ lists the blue coefficient first. For a partial tilt $\theta$
+put
+\[
+ B_p(\theta)=1-\theta+\theta/p,\qquad
+ D_p(\theta)=p B_p(\theta)\log B_p(\theta)
+ +(1-p)(1-\theta)\log(1-\theta).
+\]
+For a choice $(\phi,\theta,\lambda)$ define the price
+\begin{align}
+ \Pi(p,q;J,K,u,z)
+  &=\exp\{-u-J\log p+K D_q(\theta)+3\eta\}\notag\\
+  &\quad+\lambda\exp\{-z-K\log q+J D_p(\phi)+3\eta\}.\label{price}
+\end{align}
+The reflected price is $\Pi(q,p;K,J,z,u)$, with the same choice of
+$(\phi,\theta,\lambda)$. Table~\ref{plans} gives the two choices. The
+signs of $T$ in the polynomial will come from reflection. All terminating
+decimals specifying the certificate are exact.
+
+\begin{table}[ht]
+\centering
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$T$ & $\phi$ & $\theta$ & $\lambda$ & $C_0$ & $L$\\
+\midrule
+0.0018&0.31006791432&0.31551484145&1.00319012335&0.85213816817&0.85133016817\\
+0.0072&0.30057867302&0.32144662753&1.01296869306&0.85393202921&0.85431202921\\
+\bottomrule
+\end{tabular}
+\caption{The two choices of tilt. Each price, in either order, must be at most
+$L$. The comparison polynomial has constant term $C_0$.}\label{plans}
+\end{table}
+
+\begin{proposition}\label{project}
+Suppose all four prices meet their caps and
+\begin{equation}\label{projection}
+ u+\sigma d\le(1+\tau+\sigma)U,\qquad
+ z+\tau c\le(1+\tau+\sigma)U .
+\end{equation}
+Fix $\eps>0$, $p'>p$, $q'>q$ and any saving $M$.
+For all sufficiently large $C$, in any host satisfying the supporting
+lines at $C$, the following holds. If a $(k,m)$-free set of size $N$
+has at least $\eps N$ vertices each with red degree at least $p'N$ and
+blue degree at least $q'N$ inside the set, then
+\[
+ N\le\exp\{U(k+m)+C-M\}.
+\]
+\end{proposition}
+
+\begin{proof}
+We give the reduction to Lemma~\ref{fourtests}, specifying the parts
+of Tanaka's argument that are reused. Consider row set $I$ and
+column sets $Y,Z$, possibly overlapping. Require $I\cup Y$ to avoid a
+red $K_k$, $I\cup Z$ to avoid a blue $K_m$, $Y$ to avoid a blue
+$K_\ell$ and $Z$ to avoid a red $K_n$. Let $A_{ij},B_{ij}$ denote
+red and blue adjacency, with zero diagonals. These matrices are
+unrelated to the scalar coefficients $A,B$ of $Q$.
+
+Choose one sufficiently large integer $H$ and let $h=1-J/H$,
+$h'=1-K/H$. For probability weights $\nu,\omega$ on $Y,Z$ and
+increments $\delta,\gamma\in(0,1]$ write
+\[
+ a_i=\sum_{j\in Y}\nu_j^h(A_{ij}-p-\delta),\qquad
+ b_i=\sum_{j\in Z}\omega_j^{h'}(B_{ij}-q-\gamma).
+\]
+The joint estimate needed here is
+\begin{align}
+ (\delta\gamma)^H\sum_{i\in I}(a_i)_+^H(b_i)_+^H
+ &\le |Y|^\eta |Z|^\eta\exp\{uk+zm+\Lambda\},\label{joint}\\
+ \Lambda&=\tau(c\ell+C)+\sigma(dn+C)+\max(u,z)-\log 10^{-5}.\notag
+\end{align}
+The maximum pays for a singleton in either colour order. Indeed
+$|Y|^\tau|Z|^\sigma\le\exp\{uk+zm+\tau(c\ell+C)+\sigma(dn+C)\}$.
+The extra factor in \eqref{joint} leaves a fraction at most
+$10^{-5}e^{-\max(u,z)}$ for the product $|Y|^J|Z|^K$.
+
+\paragraph{One maximiser.}
+If \eqref{joint} fails, minimise $k+m+|Y|+|Z|$ at fixed $\ell,n$,
+then maximise its left side over both probability simplices and the
+closed square of increments. Positivity discards the zero boundaries.
+Normalise $(a_i)_+^H(b_i)_+^H$ to a probability $\mu_i$.
+On the red side let $\xi_j=\nu_j^h/\sum_t\nu_t^h$,
+$m_i=\E_\xi A_{i\cdot}$ and $r_i=m_i/(m_i-p-\delta)$ on the support.
+Define
+\[
+ R_{ij}=H\,\E_\xi\left[
+ (A_{i\cdot}/m_i-1)(A_{j\cdot}/m_j-1)\right].
+\]
+Use the analogous blue quantities $s_i,P_{ij}$ with
+$\omega,h',q,\gamma$. Both $R$ and $P$ are Gram matrices.
+
+We use the column and threshold estimates of
+\cite[Lemmas 4.2--4.4]{tanaka}. Their inputs are minimality under
+column deletion and the two clique moves, and maximality over weights
+and thresholds. These inputs hold unchanged. The replacement of $z$
+by $\max(u,z)$ in the additive allowance is constant throughout the
+descent. There is a set $F$ of rows of mass at least $1-10^{-10}$
+and common positive factors $r,s$ such that on $F$,
+\[
+ |r_i-r|\le10^{-9}r,\qquad |s_i-s|\le10^{-9}s .
+\]
+On the same set $|H(\E_\nu A_{i\cdot}-m_i)/m_i|\le10^{-6}$ and the
+blue analogue holds. In particular the scaled matrices
+$x_{ij}=rR_{ij}$ and $y_{ij}=sP_{ij}$ are common to all four tests.
+At pivot $i$ the actual arguments $t_j=R_{ij}r_j$ and
+$t'_j=P_{ij}s_j$ therefore have relative errors at most $10^{-9}$
+from $x_{ij},y_{ij}$, respectively.
+
+\paragraph{Prices at a pivot.}
+Put $E_H(t)=(1+t/H)_+^H$ and $B_H(t,t')=E_H(t)E_H(t')$.
+Tilting the red column by $f=1+\alpha(A_{i\cdot}/m_i-1)$
+replaces its weight by a multiple of $\nu f^{1/h}$. Before
+normalisation the ratio of the new row base to the old one at $j$
+is $1+\alpha t_j/H$. The normalisation costs a factor
+$(\E_\nu f^{1/h})^{hH}$. The corresponding blue formula uses $t'_j$.
+For the full tilt, the logarithmic cost is at most $-J\log p+\eta$.
+For a partial tilt $\phi$ it is at most $JD_p(\phi)+2\eta$.
+These are the bounds of \cite[Section 4.4]{tanaka}, implemented in
+\src{PushTiltCosts}. For the partial tilt the limiting log cost at
+powered mass $m_i$ is $JD_{m_i}(\phi)$ when the two masses coincide.
+The discrepancy bound above costs at most $\eta$ in the limit,
+and $D_{m_i}(\phi)\le D_p(\phi)$. Taking $H$ large absorbs the
+remaining error. The partial tilts of Table~\ref{plans} lie strictly
+between zero and one.
+
+With full red tilt and partial blue tilt $\theta$, keep the red
+neighbours of $i$ in $I,Y$ and decrease $k$ by one. The gain is
+$e^{-u}$. Exchange the colours for the other move, now using $\phi$
+on the red column, and multiply by $\lambda$. Minimality and
+\eqref{price} give
+\[
+ \sum_{\substack{j\in F\\ij\ {\rm red}}}\mu_j B_H(t_j,\theta t'_j)
+ +\lambda\sum_{\substack{j\in F\\ij\ {\rm blue}}}
+       \mu_j B_H(t'_j,\phi t_j)\le L .
+\]
+Assigning $j=i$ to the second sum adds at most $10^{-5}$ by the
+singleton allowance in \eqref{joint} and $L\le1$. With no restriction
+of the row set, each of $(1,-0.19)$, $(-0.19,1)$ and $(-0.19,-0.19)$
+gives a sum at most $10^5$. Indeed the weight for the negative tilt is nonnegative
+since $1.19-0.19/0.16>0$, and its log cost is at most
+$J\log 1.19+\eta$ or $K\log 1.19+\eta$. Combining this with the full
+cost and $J,K\le5.63$ suffices.
+
+\paragraph{Comparison and reflection.}
+For a plan in Table~\ref{plans} put
+\[
+ P_T(x,y)=Q(x,y)-0.0036(x^2+y^2)-T(x^2-y^2).
+\]
+For a red edge use $(x,y,t,t')$ in red--blue order and
+$(\zeta,\rho,T')=(\theta,1,T)$. For blue and the diagonal put
+blue first in all four arguments and use $(\phi,\lambda,-T)$.
+Section~\ref{compare} proves
+\begin{align}
+ C_0+P_{T'}(x,y)&\le \rho B_H(t,\zeta t')+10^{-11}\big\{
+ B_H(t,-0.19t')\notag\\[-2pt]
+ &\hspace{39mm}+B_H(-0.19t,t')+B_H(-0.19t,-0.19t')\big\}.\label{env}
+\end{align}
+Since $P_{-T}(y,x)=P_T(x,y)$, the left side is the same polynomial
+in the original coordinates on the whole row. Summing over $j\in F$
+gives a row mean of $P_T$ strictly below
+$L-C_0+0.000015$. The errors are at most $10^{-5}$ from the
+diagonal, $3\cdot10^{-6}$ from the unrestricted tests and $10^{-10}$
+from the missing mass. Reflecting the whole configuration gives
+the opposite sign at the same pivot. Reflection exchanges the
+columns and orders, leaving the normalised weights and the maximised
+functional unchanged. All requirements on $H$ are finite in number
+and hold for all sufficiently large $H$.
+The two values of $L-C_0+0.000015$ are $-0.000793$ and
+$0.000395$. Lemma~\ref{fourtests} contradicts the existence of the
+maximiser and proves \eqref{joint}.
+
+Finally take $Y=Z$ equal to the original set, $\ell=m$, $n=k$,
+and $I$ the indicated vertices. With uniform weights and fixed
+$0<\delta<p'-p$, $0<\gamma<q'-q$, the left side of \eqref{joint}
+is at least a fixed positive multiple of $N^{1+J+K}$.
+Taking logs and cancelling the two factors $N^\eta$ gives
+\[
+ (1+\tau+\sigma)\log N
+ \le (u+\sigma d)k+(z+\tau c)m+(\tau+\sigma)C+O(1),
+\]
+where the constant is independent of $C,k,m,N$. Now use
+\eqref{projection} and take $C$ large enough for the desired saving.
+\end{proof}
+
+\section{Checking the polynomial comparisons}\label{compare}
+
+We detail the check of \eqref{env} because adding the signed quadratic
+changes the discriminant in Tanaka's comparison.
+Let $s=x+y$, $d=x-y$ in this section and write
+$K(s)=B(1+vs)^{16}+D$. Then
+\[
+ P_{T'}(x,y)=As+K(s)(s^2-d^2)/4-0.0036d^2-T'sd.
+\]
+Assume $H\ge10^{36}$ and $|t-x|\le10^{-9}|x|$,
+$|t'-y|\le10^{-9}|y|$. We need both parameter triples
+$(\theta,1,T)$ and $(\phi,\lambda,-T)$ for each row of Table~\ref{plans}.
+
+\paragraph{The compact comparison.}
+For $|x|,|y|\le1024$ the main term and the last unrestricted term
+on the right of \eqref{env} together dominate
+\begin{equation}\label{compact}
+ 0.99999\{\rho\exp(x+\zeta y)+10^{-11}\exp(-0.19s)\}.
+\end{equation}
+Indeed for $|a|\le1025$,
+$H\log(1+a/H)\ge a-a^2/(H+a)$ by $\log b\ge1-1/b$.
+The sum of the two changes of argument in either exponential costs
+at most $2048\cdot10^{-9}$ in its logarithm, which leaves the stated
+factor.
+
+On an interval $s\in[l,b]$ choose a tangent point $\xi$ and rational
+lower bounds $0\le c\le0.99999\rho e^\xi$ and
+$0\le y_0\le0.99999\cdot10^{-11}e^{-0.19b}$.
+Expression~\eqref{compact} is at least
+$c(1-\xi+x+\zeta y)+y_0$. If the tangent is negative, positivity
+of the exponential gives the same conclusion. Enclose $K(s)$ between
+$K(l)$ and $\max(K(l),K(b))$ when $1+vl\ge0$, replacing the lower
+bound by $D$ otherwise. For a candidate factor $\kappa$ put
+\[
+ e=c\left(1-\xi+\tfrac12(1+\zeta)s\right)+y_0-C_0-As-\kappa s^2/4.
+\]
+At each corner in $(s,\kappa)$ the tests are
+\begin{equation}\label{disc}
+ \kappa\ge0,\qquad e\ge0,\qquad
+ [c(1-\zeta)+2T's]^2\le4(\kappa+0.0144)e .
+\end{equation}
+Indeed the difference to be proved nonnegative is
+$e+[c(1-\zeta)+2T's]d/2+(\kappa+0.0144)d^2/4$.
+For fixed $d$ this is affine in $\kappa$ and concave in $s$ at each
+endpoint of the factor interval. Thus the four corners suffice for
+every real $d$.
+
+The lists in \src{Cloud} and \src{Rain} give successive right
+endpoints and tangents in units of $10^{-5}$ from $-2048$ to $2048$.
+Their respective cell counts in the two orientations are $(451,451)$
+and $(3946,4468)$. The kernel checks all 9,316 cells by clearing
+denominators in \eqref{disc}. For an exponential lower bound it starts
+from $1+x/16^{11}$, rounded down on the lattice
+$(10^{11}16^{11})^{-1}\mathbb Z$, and raises to the sixteenth power
+eleven times, rounding down after each step. A negative starting value
+can be replaced by zero. This follows from $1+t\le e^t$.
+
+\paragraph{The tails.}
+If $m=\max(|x|,|y|)\ge1024$, then $|1+vs|\le m$ and
+$C_0+P_{T'}(x,y)\le8m^{18}$. When both arguments are nonnegative,
+the principal product dominates $E_H(0.129m)$. In any other quadrant
+one of the three unrestricted products dominates $E_H(0.18m)$
+before multiplication by $10^{-11}$. This uses the relative error
+bounds and $\zeta\ge0.13$. For $a=0.129$ and $0.18$ the function
+$E_H(am)/m^{18}$ is increasing on this range, by logarithmic
+differentiation. At $m=1024$ the preceding log estimate gives lower
+bounds $10^2$ and $10^{13}$ respectively for the two ratios.
+This proves \eqref{env} everywhere. The separate estimate on the
+positive quadrant also allows the smaller tilts used to generate some
+of the supporting lines.
+
+\section{Closing the family}\label{closure}
+
+The induction works on a finite list of coefficient pairs.
+At a common constant $C$ assume all the lines hold in a given host.
+For each line prove a positive saving in $C$ once $C$ is sufficiently
+large. Take the minimum saving and maximum threshold over the list.
+Starting with any valid host-dependent constant, for example the
+threshold plus $\log(1+|V|)$ if the threshold is positive, subtract
+the saving until the threshold is reached or crossed. Monotonicity
+then gives a uniform constant \cite[Proposition 2.3]{tanaka}.
+Thus lines in one extension may be used as supports for each other.
+An earlier family retains its saving because its hypotheses follow
+from the enlarged list.
+
+\paragraph{Supporting estimates.}
+The following is an inventory of the certificate. A line and its
+reverse count once. The first four rows supply the last row with
+its terminal estimates.
+\begin{center}
+\small
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+Stage & Added & Total & Lean module\\
+\midrule
+Tanaka's family &66&66&\src{Astra/Starting}\\
+One and two columns & $40+38$ &144&\src{Late}\\
+Extended range of tilts &38&182&\src{Broad}\\
+Asymmetric supports &14&196&\src{Connect}\\
+Final diagonal estimate &1&197&\src{PushResult}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+We describe the checks needed to reproduce these inputs.
+The first row reuses the 66 witnesses of \cite{lean}. For the next
+40 one-column estimates we use \cite[Section 3]{tanaka}.
+A local triple $(p,a,b)$ gives an arbitrary fixed saving on the
+line $(a,b)$ when the ordered blue edge count is at most
+$(1-p)N^2$. Two such estimates at the same $p$ may be interpolated
+before taking a neighbourhood step. To see this, take their thresholds
+for the same saving and use the larger one, then average their log
+bounds with the prescribed weights. If the resulting coefficients
+are at most $(A',B')$ and $e^{-B'}<1-p$, a smallest counterexample
+in the sum of the orders to the improved global line $(A',B')$ has
+every blue degree below $e^{-B'}N$. The local bound applies.
+The same argument works if one input is a global line and the
+local weight is positive, by increasing the requested local saving.
+
+Here is more detail on the finite checks inside a local triple. In
+the notation of the one-column induction let $w$ be the row weight,
+$(a_0,c)$ a supported initial pair, and $(a_0,b_0)$ the initial stage
+coefficients. At a stage with coefficients $(a',b')$, tilt $z'$ and
+tangent parameter $y'$ the affine expression
+\begin{align*}
+ &z'(1-t)(-a'-\log p-w\log(1-y'))\\
+ &\qquad +t(-b'+D_p(z')-w\log y')+w(1-z')(y'-t)
+\end{align*}
+must be negative at $t=Q_0,1$. Initially $Q_0=0$. A jump from
+weight $w_0$ to $w>w_0$ uses an earlier local triple
+$(r,a_1,b_1)$ in the same chain. It requires $0\le Q_0<1-r$
+and increases in the two coefficients of at least
+$(w-w_0)(a_1,b_1)$ coordinatewise. The last stage projects to a
+pair dominating $(a',b'+c)/(1+w)$. The modules \texttt{Late0}
+through \texttt{Late19} contain the ordered chains. The interpolation
+step is in \src{OffKernel}.
+
+The other 90 additions before the last line use the two-column
+test of \cite[Sections 4--5]{tanaka} with new supports and grids.
+The polynomial for that step has the form
+$A_0 x+A_1 y+xy\{B_0(1+v_0s)^{16}+D_0\}$ with nonnegative
+coefficients, with $A_0,A_1$ exchanged when the coordinates are
+exchanged. No signed quadratic is needed there. The same tangent
+test applies with the linear coefficient adjusted for $A_0-A_1$
+and the quadratic coefficient $\kappa/4$. The last 52 of these
+additions use the tail estimate of Section~\ref{compare} with
+partial tilts down to $0.13$ and coefficient at least one on the
+principal product. All these checks, including the implications
+from local to global estimates, are part of the Lean proof.
+
+\paragraph{The final sweep.}
+Set $P=0.9999999$ and $\delta_0=10^{-8}$. The last list in
+\src{PushResult} partitions the interval
+\[
+ [p_0,p_{18}]=[0.43249458594,\,0.56750531406]
+\]
+into 18 intervals. Within each interval $q=P-p$. The terminal
+supports and $\tau,\sigma$ are fixed. All four prices are convex
+in $p$. Indeed $D_p(\theta)$ is a sum of a perspective of
+$x\log x$ at the affine pair $(p+(1-p)\theta,p)$ and a term
+linear in $1-p$. The exponential is increasing and convex.
+Both endpoints suffice, for a total of $18\cdot2\cdot4=144$ price
+comparisons.
+
+For example, on $[0.49973625717,0.49999995000]$ the witness uses
+\[
+ \begin{aligned}
+ \tau&=2.65762094148,&\sigma&=2.65973002883,\\
+ a&=1.06498578518,& b&=1.06452136151,\\
+ c&=0.28125588728,& d&=0.28141293827 .
+ \end{aligned}
+\]
+The two left sides of \eqref{projection}, divided by
+$1+\tau+\sigma$, are at most $0.56650500888$. The two columns may
+use different convex combinations of earlier supports. At this
+interval the second uses a fraction $0.13412714295$ of one line
+and the remainder of another. The \href{\repo/blob/v1/check.py}{rational check}
+reads these weights, the lines and the endpoint data directly
+from the proof files.
+
+\begin{proof}[Proof of Theorem~\ref{main}]
+Subdivide each interval into finitely many pieces of length at most
+$\delta_0$. For a piece $[l,r]$ take $p=(l+r)/2$, $q=P-p$,
+$p'=l+\delta_0$ and $q'=P-r+\delta_0$ in Proposition~\ref{project}.
+Both margins are at least $\delta_0/2$.
+
+A set of rows with red degree at least $(p_0+\delta_0)N$ and
+blue degree at least $(P-p_{18}+\delta_0)N$ can be split at any
+intermediate endpoint $a$. Every row has either red degree at least
+$(a+\delta_0)N$ or blue degree at least $(P-a+\delta_0)N$ once
+$(1-P-2\delta_0)N\ge1$, since the degrees sum to $N-1$.
+Retain the larger part and repeat. The partition is finite, so a
+fixed positive fraction survives. Bounded $N$ are covered by taking
+$C$ large.
+
+It remains to force these two minimum degrees. Both outside
+comparisons
+\[
+ e^{-U}<1-p_0-\delta_0,\qquad
+ e^{-U}<1-(P-p_{18})-\delta_0
+\]
+hold strictly. In a counterexample of minimum $k+m$ to the line
+$(U,U)$ with saving one, each monochromatic degree is less than
+$e^{-U}N$ by deleting the pivot and using the corresponding
+neighbourhood. The two comparisons force the required lower
+bounds for large $N$. Taking $M=1$ in Proposition~\ref{project}
+now contradicts the choice of the counterexample.
+
+This closes the family and gives \eqref{unequal}. If $b>\beta$, then
+$\exp(2Uk+C)+1\le b^k$ for all sufficiently large $k$.
+The strict comparison $2U<\log(3.1049885226)$ is certified in
+\src{Endpoint}, proving the stated instance.
+\end{proof}
+
+\section{Verification and scope}
+
+The \href{\repo/tree/v1}{archived source} contains all numerical
+witnesses as Lean data. The search for coefficients uses floating
+point optimisation. Verification begins with the rational witnesses
+and makes no assumption about optimality of the search.
+In particular the optimality assertion of Theorem~\ref{sharp} concerns
+a universal row penalty. It gives no lower bound on the Ramsey
+number or on the best base accessible by another choice of tests.
+
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Statement & Lean module and declaration\\
+\midrule
+Row inequality & \src{PushMixed}, \texttt{sharp\_product}\\
+Two-point necessity & \src{Optimal}, \texttt{least}\\
+Contradiction at a common maximiser & \src{PushAverage}, \texttt{tests\_impossible}\\
+Projection to degrees & \src{PushTwinProjection}, \texttt{joint\_band}\\
+Closed family & \src{PushResult}, \texttt{closed}\\
+Two unequal orders & \src{Endpoint}, \texttt{unequal}\\
+Every base above $\beta$ & \src{Endpoint}, \texttt{endpointRamsey}\\
+Explicit base for colourings & \src{Endpoint}, \texttt{precisionColours}\\
+Least forcing order & \src{Growth}, \texttt{leastForcing}\\
+Explicit Ramsey bound & \src{Endpoint}, \texttt{precisionRamsey}\\
+Limit superior & \src{Growth}, \texttt{growth}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+In the formalisation, positivity of a kernel is used through its
+action by entrywise multiplication on positive semidefinite matrices.
+The requisite property is proved for Gram matrices. Theorem~\ref{sharp}
+uses the usual equivalent Gram representation in its written proof.
+The code proves the particular two-line majorisation used in the
+certificate. The full tradeoff in Corollary~\ref{chord} follows by
+the elementary calculation above.
+
+The definition of a colouring in \src{Ramsey} is a Boolean function
+on ordered pairs in $\{0,\ldots,n-1\}$. Only pairs with $i<j$ are
+read. The conclusion requires a set of exactly the specified size.
+This makes the statement directly checkable without interpreting the
+internal graph or line definitions. The source uses Lean 4.35.0
+with the Mathlib revision of \cite{lean}. The axiom reports for
+the final theorems list only propositional extensionality, classical
+choice and soundness of quotient types.
+
+As a separate check, \href{\repo/blob/v1/check.py}{\texttt{check.py}}
+recomputes the last four polynomial grids, the projections and the
+endpoint comparisons. It uses the series for
+$2\operatorname{arctanh}((x-1)/(x+1))$ with a geometric tail bound for
+logarithms, and sixty downward-rounded squarings for exponentials.
+The \href{\repo/blob/v1/stress.py}{two-line tests} include a
+counterexample to replacing $0.165$ by $0.166$ in the row
+correction underlying \eqref{lower}. These scripts are independent of the
+Lean proof.
+
+The vertex count in the colouring theorem avoids a possible
+ambiguity in using a least element. The bound for unequal orders
+guarantees that a forcing size exists even at the small orders to
+which the eventual bound need not apply. Thus the set defining
+$R(k,k)$ is nonempty for every $k$. In \src{Growth} we use this to
+verify minimality and derive the bound on the limit superior directly
+from the family of strict upper bases.
+
+\raggedright\begin{thebibliography}{9}
+\small
+\bibitem{cgms}
+M.~Campos, S.~Griffiths, R.~Morris and J.~Sahasrabudhe.
+\href{https://arxiv.org/abs/2303.09521}{An exponential improvement for diagonal Ramsey}.
+\emph{Annals of Mathematics} \textbf{203} (2026), 869--932.
+\bibitem{cfw}
+G.~Chen, Q.~Fan and C.~Wang.
+A new upper bound for diagonal Ramsey numbers $R(n,n)$.
+\href{https://arxiv.org/abs/2612.04894v1}{arXiv:2612.04894v1} (2026).
+\bibitem{tanaka}
+T.~Tanaka. Two simultaneous neighbourhoods and a machine-checked upper
+bound of $3.115^k$ for diagonal Ramsey numbers.
+\href{https://hexagonmath.org/2612.02856v1}{hexagon:2612.02856v1} (2026).
+\bibitem{lean}
+T.~Tanaka. Lean 4 formalisation of the diagonal Ramsey bound.
+\href{https://github.com/truth-mines/diagonal-ramsey-bound/tree/d4c86f1d9d70b650e6f0175f1dd542f06734247d}{\texttt{truth-mines/diagonal-ramsey-bound}, revision \texttt{d4c86f1}} (2026).
+\bibitem{zbs}
+Z.~Zhao, W.~Booth-Clibborn and C.~Schwahn.
+A $(3.49\ldots)^k$ bound for diagonal Ramsey numbers.
+\href{https://github.com/w2ll2am/diagonal-ramsey/tree/c2875f33a9d5c89f71c68f51b5767550570b5603}{Preprint and Lean formalisation, revision \texttt{c2875f3}} (2026).
+\end{thebibliography}
+\end{document}

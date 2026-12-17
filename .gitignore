@@ -1,0 +1,9 @@
+lean/.lake/
+*.olean*
+*.ir
+*.ir.sig
+__pycache__/
+paper/*.log
+paper/*.aux
+paper/*.out
+.DS_Store

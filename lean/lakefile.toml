@@ -1,0 +1,13 @@
+name = "diagonal_ramsey_bound"
+version = "0.1.0"
+defaultTargets = []
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.35.0"

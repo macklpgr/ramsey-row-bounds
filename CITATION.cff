@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "Please cite the preprint and include the version when referring to the proof files."
+title: "A diagonal Ramsey bound below 3.105ᵏ"
+authors:
+  - family-names: Grenfell
+    given-names: Mack
+    orcid: "https://orcid.org/0009-0009-6690-5121"
+version: "1"
+date-released: "2026-12-17"
+repository-code: "https://github.com/macklpgr/ramsey-row-bounds"
+url: "https://github.com/macklpgr/ramsey-row-bounds/releases/tag/v1"
+preferred-citation:
+  type: unpublished
+  title: "A diagonal Ramsey bound below 3.105ᵏ"
+  authors:
+    - family-names: Grenfell
+      given-names: Mack
+      orcid: "https://orcid.org/0009-0009-6690-5121"
+  year: 2026
+  version: "1"
+  url: "https://github.com/macklpgr/ramsey-row-bounds/releases/tag/v1"
